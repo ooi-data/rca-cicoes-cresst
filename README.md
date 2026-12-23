@@ -221,7 +221,7 @@ See `fixed-instruments --help` for full options.
 | `qartod` | QARTOD masks | OOI's automated tests |
 | `hitl` | `config/adjustments.csv`, HITL ledger masks, salinity inheritance | people, reviewed in PRs |
 | `advanced` | Advanced flags (pH so far; masks fixed products only, see [Advanced pH QC](#advanced-ph-qc)) | rca-data-tools advanced QC |
-| `deploymentcorrected` | Per-deployment discrete-sample corrections (below) | [calibrationPipeline](https://github.com/OOI-CabledArray/calibrationPipeline) |
+| `deploymentcorrected` | Per-deployment discrete-sample corrections and sensor-fault masks (below) | [calibrationPipeline](https://github.com/OOI-CabledArray/calibrationPipeline) |
 
 Every product is built from `ooi` to `advanced`, even where a step changes nothing (advanced pH on profilers or on products without pH), so the levels are the same across products. A step that applies but isn't implemented yet is left out rather than implied: `deploymentcorrected` exists only for the shallow profilers until the deployment corrections cover the others (spec R39).
 
@@ -237,7 +237,9 @@ The shelf pH stitch combines the archived PHSEND and active PHSENH records after
 
 ### Deployment corrections
 
-Per-deployment corrections from cruise discrete samples, from a [calibrationPipeline release](https://github.com/OOI-CabledArray/calibrationPipeline/releases) pinned by version and SHA-256 in `common.CALIBRATION_RELEASE` and `common.CALIBRATION_SHA256`. Each build downloads the release's one file, `segments.csv`, and checks its SHA-256. It covers shallow-profiler salinity and nitrate (an offset added) and oxygen (a gain multiplied) for 2015–2025, matched to the data by the stream's `deployment` number and by time. Values change only in periods it flags *corrected* (2), and not where QARTOD is fail (4). Periods with no calibration, within the sensor's accuracy, withheld, or outside the calibration's validity keep OOI's values; which periods those are, and why, is in the same file. The periods used are recorded, as JSON, on the variable's `calibrations` attribute. To take a new release, change both constants.
+Per-deployment corrections from cruise discrete samples, from a [calibrationPipeline release](https://github.com/OOI-CabledArray/calibrationPipeline/releases) pinned by version and SHA-256 in `common.CALIBRATION_RELEASE` and `common.CALIBRATION_SHA256`. Each build downloads the release's one file, `segments.csv`, and checks its SHA-256. It covers shallow-profiler salinity and nitrate (an offset added) and oxygen (a gain multiplied) for 2015–2025, matched to the data by the stream's `deployment` number and by time. Values change only in periods it flags *corrected* (2). Periods with no calibration, within the sensor's accuracy, withheld, or outside the calibration's validity keep OOI's values; which periods those are, and why, is in the same file. The periods used are recorded, as JSON, on the variable's `calibrations` attribute. To take a new release, change both constants; a release with flags the code doesn't know stops the build.
+
+Periods the release flags as sensor faults are masked: conductivity drop (6), nitrate drift (7) and sensor failed until recovery (8), in `common.CALIBRATION_FAULTS`. A salinity fault also masks the variables computed from it, as an annotation mask does (density and dissolved oxygen in the CTD stream; see [HITL Annotations](#hitl-annotations)). Each masked variable lists its periods, as JSON, in a `calibration_masks` attribute. OOI-annotation periods (4) are left to the ledger.
 
 Where salinity is corrected, `sea_water_density` is shifted by the change in TEOS-10 density (`gsw.rho`, which reproduces OOI's values), so uncorrected deployments keep OOI's density.
 

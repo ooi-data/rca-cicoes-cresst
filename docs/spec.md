@@ -159,7 +159,7 @@ before it. The level is in the filename and the `qc_level` attribute.
 | `qartod` | QARTOD (R15–R16) |
 | `hitl` | Adjustments (section 5.4), HITL annotation masks (R18–R21) |
 | `advanced` | Advanced pH tests (R17) |
-| `deploymentcorrected` | Per-deployment discrete-sample corrections (R24) |
+| `deploymentcorrected` | Per-deployment discrete-sample corrections and sensor-fault masks (R24) |
 
 - **R39.** Every product is built at every level whose step it has been assessed for. Where the
   step changes nothing (advanced pH on profilers, R17; on products without pH), the level equals the
@@ -172,7 +172,7 @@ then masks. The level only decides which steps run. Each product records them in
 attribute.
 
 1. Adjustments (section 5.4).
-2. Deployment corrections (R24).
+2. Deployment corrections and sensor-fault masks (R24).
 3. Advanced pH tests (R17).
 4. HITL annotation masks (R18–R21).
 5. QARTOD (R15–R16).
@@ -204,12 +204,15 @@ attribute.
   discrete samples, from `segments.csv` of a
   [calibrationPipeline](https://github.com/OOI-CabledArray/calibrationPipeline) release pinned by
   version and SHA-256. Shallow-profiler salinity and nitrate get an offset added and oxygen a gain
-  multiplied, 2015–2025, in the periods it flags corrected (2); every other period, and any
-  QARTOD-fail sample, keeps OOI's values. The release decides the periods: it withholds a calibration that fails its checks and
+  multiplied, 2015–2025, in the periods it flags corrected (2); every other period keeps OOI's
+  values. The release decides the periods: it withholds a calibration that fails its checks and
   ends one at a sensor failure, drift or masking annotation. The periods used are listed, as JSON, in
-  the variable's `calibrations` attribute. Where
-  salinity is corrected, `sea_water_density` is shifted by the TEOS-10 change (`gsw.rho`, as OOI
-  computes it), so uncorrected deployments keep OOI's values.
+  the variable's `calibrations` attribute. Where salinity is corrected, `sea_water_density` is
+  shifted by the TEOS-10 change (`gsw.rho`, as OOI computes it), so uncorrected deployments keep
+  OOI's values. Periods it flags as sensor faults (6 conductivity drop, 7 nitrate drift, 8 sensor
+  failed until recovery) are NaN, with the variables computed from a faulty salinity (R20), and
+  listed in the variable's `calibration_masks` attribute. Annotation periods (4) are left to the
+  ledger (R18).
 - **R25.** At `hitl` and above, every variable has a `hitl_masks` attribute: a JSON list with one
   entry per applied mask annotation that matched the variable's data, after R19 and R20 are
   applied. Each entry has `annotation_id` (integer), `begin` and `end` (ISO 8601 UTC; `end` is null

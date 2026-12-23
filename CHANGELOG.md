@@ -10,6 +10,9 @@ cite its number in [docs/spec.md](docs/spec.md) (e.g. R14). `release-cresst` mov
 
 ### Added
 
+- `deploymentcorrected` masks the periods the calibrationPipeline release flags as sensor faults (conductivity
+  drop, nitrate drift, sensor failed until recovery), with salinity inheritance; each masked variable lists them in
+  `calibration_masks` (R24).
 - `<product>/recommended.zarr` and `.nc` in each release: a copy of the product's recommended level, so the best
   data have the same file name for every product (R38).
 

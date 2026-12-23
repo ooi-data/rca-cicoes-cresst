@@ -120,6 +120,8 @@ SITES_FILE = REPO_ROOT / "config" / "sites.csv"
 CALIBRATION_RELEASE = "1.5.0"
 CALIBRATION_SHA256 = "a0c3d911358849d1d0a1b4eb95ce458aace03a67846fe5bffc55481bbe42c34c"
 CALIBRATION_URL = f"https://github.com/OOI-CabledArray/calibrationPipeline/releases/download/v{CALIBRATION_RELEASE}/segments.csv"
+# segments.csv flags masked as sensor faults; 0-4 are applied (2) or left as OOI served them
+CALIBRATION_FAULTS = {6: "conductivity drop", 7: "nitrate drift", 8: "sensor failed until recovery"}
 RAW_DIR = "raw"  # harvested annotations + manifest, under ANNOTATIONS_DIR
 LEDGER_FILE = "ledger.csv"
 HARVEST_MANIFEST = "harvest_manifest.csv"
@@ -407,6 +409,8 @@ def read_calibrations() -> pd.DataFrame:
     if got != CALIBRATION_SHA256:
         raise ValueError(f"{CALIBRATION_URL} has SHA-256 {got}, expected {CALIBRATION_SHA256}")
     cal = pd.read_csv(io.BytesIO(response.content))
+    if unknown := set(cal["flag"]) - {0, 1, 2, 3, 4, *CALIBRATION_FAULTS}:
+        raise ValueError(f"calibrationPipeline {CALIBRATION_RELEASE} has flags {sorted(unknown)}; add them to CALIBRATION_FAULTS or skip them")
     for c in ("start_utc", "stop_utc"):
         cal[c] = pd.to_datetime(cal[c], utc=True, format="ISO8601").dt.tz_convert(None)
     return cal
@@ -420,8 +424,8 @@ def stream_engine(ds: xr.Dataset) -> tuple:
 
 def apply_calibrations(ds: xr.Dataset, stream_name: str) -> xr.Dataset:
     """Apply read_calibrations rows flagged corrected (2) to one raw stream, after adjustments, matched on
-    deployment number and start <= time < stop. Every other period (no calibration, within accuracy, withheld,
-    OOI annotation, detected fault or drift) and QARTOD-fail samples keep OOI's values, and the later steps mask what they mask."""
+    deployment number and start <= time < stop. Other periods keep OOI's values; mask_calibration_faults and the
+    later steps mask what they mask."""
     cal = read_calibrations()
     cal = cal[(cal["store"] == stream_name) & (cal["flag"] == 2) & cal["zarr_variable"].isin(list(ds.data_vars))]
     cal = cal[(cal["start_utc"] <= ds["time"].values.max()) & (cal["stop_utc"] > ds["time"].values.min())] if ds["time"].size else cal[:0]
@@ -432,10 +436,9 @@ def apply_calibrations(ds: xr.Dataset, stream_name: str) -> xr.Dataset:
             raise ValueError(f"{stream_name} {variable} is in {var.attrs.get('units')!r}; the calibration is for {units!r}")
         if pd.notna(engine) and stream_engine(ds) < tuple(map(int, engine.split("."))):
             raise ValueError(f"{stream_name} {variable}: the calibration is for Stream Engine {engine} or later, not {ds.attrs.get('title')!r}")
-        usable = ds[f"{variable}_qartod_results"] != 4 if f"{variable}_qartod_results" in ds else True
         corrected, used = var, []
         for row in rows.itertuples():
-            here = (ds["deployment"] == row.deployment) & (ds["time"] >= row.start_utc) & (ds["time"] < row.stop_utc) & usable
+            here = (ds["deployment"] == row.deployment) & (ds["time"] >= row.start_utc) & (ds["time"] < row.stop_utc)
             n = int(here.sum())
             if n:
                 corrected = corrected.where(~here, var + row.value if row.method == "add" else var * row.value)
@@ -452,6 +455,27 @@ def apply_calibrations(ds: xr.Dataset, stream_name: str) -> xr.Dataset:
         ds["sea_water_density"] = (ds["sea_water_density"] + change).assign_attrs(
             ds["sea_water_density"].attrs, calibrations="shifted for calibrated salinity (TEOS-10, gsw.rho)")
         logger.info(f"{stream_name} sea_water_density adjusted for calibrated salinity")
+    return ds
+
+
+def mask_calibration_faults(ds: xr.Dataset, stream_name: str) -> xr.Dataset:
+    """NaN the periods read_calibrations flags as sensor faults (CALIBRATION_FAULTS) in one raw stream, matched as
+    apply_calibrations matches, with the products OOI computes from a faulty salinity (R20). Each masked variable
+    lists its periods in a calibration_masks attribute."""
+    cal = read_calibrations()
+    node, masks = stream_name.split("-")[1], {}
+    for row in cal[(cal["store"] == stream_name) & cal["flag"].isin(list(CALIBRATION_FAULTS))].itertuples():
+        hit = (ds["deployment"] == row.deployment) & (ds["time"] >= row.start_utc) & (ds["time"] < row.stop_utc)
+        if not hit.any():
+            continue
+        entry = {"flag": row.flag, "cause": CALIBRATION_FAULTS[row.flag], "deployment": row.deployment,
+                 "start": row.start_utc.isoformat(), "stop": row.stop_utc.isoformat()}
+        for var in sorted(inherit_params({row.zarr_variable}, node, row.stop_utc.tz_localize("UTC")) & set(ds.data_vars)):
+            ds[var] = ds[var].where(~hit).assign_attrs(ds[var].attrs)
+            masks.setdefault(var, []).append(entry)
+    for var, entries in masks.items():
+        ds[var].attrs["calibration_masks"] = json.dumps(entries)
+        logger.info(f"{stream_name} {var}: {len(entries)} calibrationPipeline fault periods masked")
     return ds
 
 
@@ -487,6 +511,7 @@ def stream_qc(ds: xr.Dataset, refdes: str, stream_name: str, level: str, advance
         ds = apply_adjustments(ds, refdes)
     if qc_at(level, "deploymentcorrected"):
         ds = apply_calibrations(ds, stream_name)
+        ds = mask_calibration_faults(ds, stream_name)
     if qc_at(level, "advanced") and advanced_ph:
         ds = mask_ph_advanced(ds, stream_name)
     return ds
@@ -499,7 +524,7 @@ def qc_steps(level: str, advanced_ph: bool = True) -> str:
         steps.append("adjustments: config/adjustments.csv (mask/substitute/offset windows)")
     if qc_at(level, "deploymentcorrected"):
         steps.append(f"deployment corrections: calibrationPipeline {CALIBRATION_RELEASE} segments.csv, "
-                     "periods flagged corrected (2)")
+                     "periods flagged corrected (2) applied, sensor faults (6-8) masked with salinity inheritance")
     if qc_at(level, "advanced"):
         steps.append("advanced pH: ph_seawater masked where any advanced test failed (3)" if advanced_ph
                      else "advanced pH: not applied to profiler products")
