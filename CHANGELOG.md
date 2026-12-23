@@ -15,6 +15,10 @@ cite its number in [docs/spec.md](docs/spec.md) (e.g. R14). `release-cresst` mov
 
 ### Changed
 
+- Deployment corrections come from `segments.csv` of the calibrationPipeline release (1.5.0), pinned by version
+  and SHA-256: values change only in periods it flags corrected, so
+  withheld calibrations and periods outside a calibration's validity keep OOI's values. Replaces the pinned
+  commit of `outputs/deployments.json`, the status-3 cut-off and the interpolation between cruises (R24).
 - Profiler products also carry the `advanced` level, so every product has `ooi` to `advanced`. Their pH is as at
   `hitl` (R17). `deploymentcorrected` stays shallow-profiler only until the corrections cover other products (R39).
 - Ledger `status` values are `proposed` and `applied` (was `approved`): `applied` means the builds use the row.

@@ -201,12 +201,13 @@ attribute.
   calibrations were since corrected; offsets found by discrete samples or calibration casts
   (correctable, not bad).
 - **R24.** Deployment corrections (`deploymentcorrected` level): per-deployment corrections from cruise
-  discrete samples ([calibrationPipeline](https://github.com/OOI-CabledArray/calibrationPipeline),
-  pinned commit), one per cruise. Shallow-profiler salinity and nitrate get an offset added and
-  oxygen a gain multiplied, 2015–2025, matched on the stream's `deployment` number. A deployment
-  spanning two cruises is interpolated linearly between their casts and held beyond them (OOI BGC
-  Best Practices, Palevsky et al. 2023, 2.5.4 and 3.5.3). Deployments rated worse than status 3
-  stay uncorrected. Each correction is listed in the variable's `calibrations` attribute. Where
+  discrete samples, from `segments.csv` of a
+  [calibrationPipeline](https://github.com/OOI-CabledArray/calibrationPipeline) release pinned by
+  version and SHA-256. Shallow-profiler salinity and nitrate get an offset added and oxygen a gain
+  multiplied, 2015–2025, in the periods it flags corrected (2); every other period, and any
+  QARTOD-fail sample, keeps OOI's values. The release decides the periods: it withholds a calibration that fails its checks and
+  ends one at a sensor failure, drift or masking annotation. The periods used are listed, as JSON, in
+  the variable's `calibrations` attribute. Where
   salinity is corrected, `sea_water_density` is shifted by the TEOS-10 change (`gsw.rho`, as OOI
   computes it), so uncorrected deployments keep OOI's values.
 - **R25.** At `hitl` and above, every variable has a `hitl_masks` attribute: a JSON list with one

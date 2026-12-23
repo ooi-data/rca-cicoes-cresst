@@ -1,7 +1,9 @@
 """Shared loading, QAQC, and annotation-masking logic for RCA data pipelines."""
 import ast
 import hashlib
+import io
 import json
+import re
 import subprocess
 from functools import cache
 from pathlib import Path
@@ -113,16 +115,11 @@ OUTPUT_DIR = str(DATA_DIR / "cresst")
 ADJUSTMENTS_FILE = REPO_ROOT / "config" / "adjustments.csv"
 SITES_FILE = REPO_ROOT / "config" / "sites.csv"
 
-# Discrete-sample calibrations (OOI-CabledArray/calibrationPipeline), pinned: shallow-profiler salinity,
-# oxygen and nitrate, 2015-2025 (2026-11-06). Fixed instruments in progress.
-CALIBRATION_COMMIT = "c0e401fbd9258143e1478a6bd4edb07b2a52792b"
-CALIBRATION_URL = f"https://raw.githubusercontent.com/OOI-CabledArray/calibrationPipeline/{CALIBRATION_COMMIT}/outputs"
-CALIBRATION_VARIABLES = {
-    "salinity": "sea_water_practical_salinity",
-    "oxygen": "corrected_dissolved_oxygen",
-    "nitrate": "salinity_corrected_nitrate",
-}
-CALIBRATION_MAX_STATUS = 3  # worst status level (1 good to 4 not recommended) applied
+# Discrete-sample calibrations: segments.csv of a calibrationPipeline release (OOI-CabledArray/calibrationPipeline),
+# pinned by version and SHA-256. Shallow-profiler salinity, oxygen and nitrate, 2015-2025. Fixed instruments in progress.
+CALIBRATION_RELEASE = "1.5.0"
+CALIBRATION_SHA256 = "a0c3d911358849d1d0a1b4eb95ce458aace03a67846fe5bffc55481bbe42c34c"
+CALIBRATION_URL = f"https://github.com/OOI-CabledArray/calibrationPipeline/releases/download/v{CALIBRATION_RELEASE}/segments.csv"
 RAW_DIR = "raw"  # harvested annotations + manifest, under ANNOTATIONS_DIR
 LEDGER_FILE = "ledger.csv"
 HARVEST_MANIFEST = "harvest_manifest.csv"
@@ -402,62 +399,59 @@ def apply_adjustments(ds: xr.Dataset, refdes: str) -> xr.Dataset:
 
 @cache
 def read_calibrations() -> pd.DataFrame:
-    """Discrete-sample corrections from calibrationPipeline: one row per product refdes, variable and
-    cruise, with deployment, kind (offset: add, scale: multiply), value, status level (1 good to 4 not
-    recommended) and the cruise's cast time. A deployment spanning two cruises has two rows."""
-    cal = requests.get(f"{CALIBRATION_URL}/deployments.json").json()
-    # oxygen is calibrated on the DOFSTA refdes but served in the CTD stream on the same port
-    ctd = {r.rsplit("-", 1)[0]: r for r in read_sites()["refdes"] if "-CTD" in r}
-    rows = []
-    for inst in cal["instruments"]:
-        if inst["variable"] not in CALIBRATION_VARIABLES:
-            continue
-        for d in filter(lambda d: d["calibrated"], inst["deployments"]):
-            gain = (d["function_offset"] or {}).get("gain")
-            sub = "" if inst["variable"] == "salinity" else f"{inst['variable']}/"
-            record = requests.get(f"{CALIBRATION_URL}/{d['run']}/{sub}calibration_record.json").json()
-            rows.append({
-                "refdes": ctd.get(inst["refdes"].rsplit("-", 1)[0], inst["refdes"]),
-                "variable": CALIBRATION_VARIABLES[inst["variable"]],
-                "deployment": d["deployment"],
-                "kind": "offset" if gain is None else "scale",
-                "value": d["flat_offset"]["value"] if gain is None else gain,
-                "status": d["status"]["level"],
-                "record_id": d["record_id"],
-                "cast_time": pd.Timestamp(record["rca:cruise"]["cast_time_utc"]).tz_convert(None),
-            })
-    return pd.DataFrame(rows)
+    """segments.csv of the pinned calibrationPipeline release, checked by SHA-256: one row per store, variable
+    and period of a deployment, with flag (2: corrected), method (add or multiply), value and record_id."""
+    response = requests.get(CALIBRATION_URL, timeout=120)
+    response.raise_for_status()
+    got = hashlib.sha256(response.content).hexdigest()
+    if got != CALIBRATION_SHA256:
+        raise ValueError(f"{CALIBRATION_URL} has SHA-256 {got}, expected {CALIBRATION_SHA256}")
+    cal = pd.read_csv(io.BytesIO(response.content))
+    for c in ("start_utc", "stop_utc"):
+        cal[c] = pd.to_datetime(cal[c], utc=True, format="ISO8601").dt.tz_convert(None)
+    return cal
 
 
-def apply_calibrations(ds: xr.Dataset, refdes: str, max_status: int) -> xr.Dataset:
-    """Apply read_calibrations rows for this instrument, matched on the stream's deployment number.
-    One correction applies to the whole deployment; a deployment spanning two cruises is interpolated
-    linearly between their casts and held beyond them (OOI BGC Best Practices, Palevsky et al. 2023,
-    2.5.4 and 3.5.3). Deployments rated above max_status stay uncorrected. Runs on the raw stream,
-    after adjustments."""
+def stream_engine(ds: xr.Dataset) -> tuple:
+    """OOI Stream Engine version in the dataset title, as integers; empty if absent."""
+    found = re.search(r"version (\d+(?:\.\d+)+)", str(ds.attrs.get("title")))
+    return tuple(map(int, found.group(1).split("."))) if found else ()
+
+
+def apply_calibrations(ds: xr.Dataset, stream_name: str) -> xr.Dataset:
+    """Apply read_calibrations rows flagged corrected (2) to one raw stream, after adjustments, matched on
+    deployment number and start <= time < stop. Every other period (no calibration, within accuracy, withheld,
+    OOI annotation, detected fault or drift) and QARTOD-fail samples keep OOI's values, and the later steps mask what they mask."""
     cal = read_calibrations()
-    cal = cal[(cal["refdes"] == refdes) & (cal["status"] <= max_status) & cal["variable"].isin(list(ds.data_vars))]
-    raw_salinity = ds.get("sea_water_practical_salinity")
-    for (variable, deployment), rows in cal.sort_values("cast_time").groupby(["variable", "deployment"]):
-        var = ds[variable]
-        # np.interp holds the end values, and a single cast gives a constant
-        value = xr.apply_ufunc(
-            np.interp, var["time"].astype("datetime64[ns]").astype("int64"),
-            kwargs={"xp": rows["cast_time"].values.astype("datetime64[ns]").astype("int64"), "fp": rows["value"].values},
-        )
-        corrected = var + value if rows["kind"].iloc[0] == "offset" else var * value
-        ds[variable] = var.where(ds["deployment"] != deployment, corrected)
+    cal = cal[(cal["store"] == stream_name) & (cal["flag"] == 2) & cal["zarr_variable"].isin(list(ds.data_vars))]
+    cal = cal[(cal["start_utc"] <= ds["time"].values.max()) & (cal["stop_utc"] > ds["time"].values.min())] if ds["time"].size else cal[:0]
+    raw_salinity, changed = ds.get("sea_water_practical_salinity"), set()
+    for variable, rows in cal.groupby("zarr_variable"):
+        var, units, engine = ds[variable], rows["data_units"].iloc[0], rows["stream_engine_min"].iloc[0]
+        if var.attrs.get("units") != units:
+            raise ValueError(f"{stream_name} {variable} is in {var.attrs.get('units')!r}; the calibration is for {units!r}")
+        if pd.notna(engine) and stream_engine(ds) < tuple(map(int, engine.split("."))):
+            raise ValueError(f"{stream_name} {variable}: the calibration is for Stream Engine {engine} or later, not {ds.attrs.get('title')!r}")
+        usable = ds[f"{variable}_qartod_results"] != 4 if f"{variable}_qartod_results" in ds else True
+        corrected, used = var, []
         for row in rows.itertuples():
-            note = (f"deployment {deployment}: {row.kind} {row.value} at cast {row.cast_time:%Y-%m-%d} "
-                    f"(status {row.status}, {row.record_id})")
-            ds[variable].attrs["calibrations"] = "; ".join(filter(None, [ds[variable].attrs.get("calibrations"), note]))
-            logger.info(f"{refdes} {variable} calibration, {note}")
-    if "sea_water_practical_salinity" in cal["variable"].values and "sea_water_density" in ds:
+            here = (ds["deployment"] == row.deployment) & (ds["time"] >= row.start_utc) & (ds["time"] < row.stop_utc) & usable
+            n = int(here.sum())
+            if n:
+                corrected = corrected.where(~here, var + row.value if row.method == "add" else var * row.value)
+                used.append({k: getattr(row, k) for k in ("deployment", "method", "value", "level", "record_id")}
+                            | {"start": row.start_utc.isoformat(), "stop": row.stop_utc.isoformat()})
+                logger.info(f"{stream_name} {variable} deployment {row.deployment}: {row.method} {row.value}, {n} samples")
+        if used:
+            changed.add(variable)
+            ds[variable] = corrected.assign_attrs(var.attrs, calibrations=json.dumps(
+                {"release": f"calibrationPipeline {CALIBRATION_RELEASE}", "sha256": CALIBRATION_SHA256, "segments": used}))
+    if "sea_water_practical_salinity" in changed and "sea_water_density" in ds:
         # OOI density plus the change calibrated salinity makes; uncalibrated deployments keep OOI's values
         change = in_situ_density(ds, ds["sea_water_practical_salinity"]) - in_situ_density(ds, raw_salinity)
         ds["sea_water_density"] = (ds["sea_water_density"] + change).assign_attrs(
             ds["sea_water_density"].attrs, calibrations="shifted for calibrated salinity (TEOS-10, gsw.rho)")
-        logger.info(f"{refdes} sea_water_density adjusted for calibrated salinity")
+        logger.info(f"{stream_name} sea_water_density adjusted for calibrated salinity")
     return ds
 
 
@@ -492,7 +486,7 @@ def stream_qc(ds: xr.Dataset, refdes: str, stream_name: str, level: str, advance
     if qc_at(level, "hitl"):
         ds = apply_adjustments(ds, refdes)
     if qc_at(level, "deploymentcorrected"):
-        ds = apply_calibrations(ds, refdes, CALIBRATION_MAX_STATUS)
+        ds = apply_calibrations(ds, stream_name)
     if qc_at(level, "advanced") and advanced_ph:
         ds = mask_ph_advanced(ds, stream_name)
     return ds
@@ -504,8 +498,8 @@ def qc_steps(level: str, advanced_ph: bool = True) -> str:
     if qc_at(level, "hitl"):
         steps.append("adjustments: config/adjustments.csv (mask/substitute/offset windows)")
     if qc_at(level, "deploymentcorrected"):
-        steps.append(f"deployment corrections: calibrationPipeline {CALIBRATION_COMMIT[:7]} per-cruise "
-                     f"offsets and gains, interpolated within a deployment, status <= {CALIBRATION_MAX_STATUS}")
+        steps.append(f"deployment corrections: calibrationPipeline {CALIBRATION_RELEASE} segments.csv, "
+                     "periods flagged corrected (2)")
     if qc_at(level, "advanced"):
         steps.append("advanced pH: ph_seawater masked where any advanced test failed (3)" if advanced_ph
                      else "advanced pH: not applied to profiler products")
