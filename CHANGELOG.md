@@ -8,6 +8,14 @@ cite its number in [docs/spec.md](docs/spec.md) (e.g. R14). `release-cresst` mov
 
 ### Highlights
 
+- Deployment corrections come from calibrationPipeline 1.5.0: 53 periods flagged corrected, with no interpolation
+  between cruises (v2026.11.0 corrected 84 periods and interpolated). Sensor-fault periods it flags are now masked
+  at `deploymentcorrected` (R24).
+- Annotations harvested 2026-12-28. The 1442 ledger decisions were made by rule (298), LLM (989), in-session
+  review (141) or a person (14); 108 carry human sign-off (`reviewed_by=human`) (R18).
+- Known issue: the Axial Base shallow-profiler streams miss whole days on fixed clock boundaries (about 40–50 days a
+  year for the fluorometer, 15–20 for the CTD) since 2015. The raw files are complete; the loss is in OOI's ingest.
+
 ### Added
 
 - `deploymentcorrected` masks the periods the calibrationPipeline release flags as sensor faults (conductivity
