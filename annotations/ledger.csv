@@ -213,6 +213,7 @@ id,subsite,decision,parameters_affected,parameters_source,rationale,decided_by,s
 6969,CE02SHBP,ignore,,,Not a product instrument.,rule,applied,,,,980ce4da51
 6972,CE02SHBP,ignore,,,Not data-affecting.,claude (in-session review),applied,,,,8205d59f70
 6982,CE02SHBP,ignore,,,Not a product instrument.,rule,applied,,,,3c65422420
+7024,CE02SHBP,ignore,,,Not a product instrument.,rule,applied,2026-12-28,human,,3c65422420
 90,CE04OSBP,mask,['pco2_seawater'],llm,Calibration values under review; pCO2 suspect.,llm (pre-ledger),applied,,,,084a1a2cb4
 199,CE04OSBP,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,2d762b6c31
 225,CE04OSBP,ignore,,,Not a product instrument.,rule,applied,,,,3911b927e5
@@ -364,6 +365,7 @@ id,subsite,decision,parameters_affected,parameters_source,rationale,decided_by,s
 6962,CE04OSBP,ignore,,,Not a product instrument.,rule,applied,,,,c404d5db60
 6970,CE04OSBP,ignore,,,Not a product instrument.,rule,applied,,,,8fc3b6d8c9
 6978,CE04OSBP,mask,"['corrected_dissolved_oxygen', 'sea_water_density', 'sea_water_practical_salinity']",official+inherited,"Conductivity drop/clog from 2026-09-17 (open-ended); salinity/density bad, DO inherits.",claude (in-session review),applied,,,,bf38af66da
+7027,CE04OSBP,mask,"['sea_water_density', 'sea_water_practical_salinity']",official,"Sudden, persistent conductivity drop (likely clogged cell), open-ended; conductivity-derived variables suspect.",claude (in-session review),applied,2026-12-28,human,,bf38af66da
 17,CE04OSPD,ignore,,,Calibration files corrected; served L2 DO valid per annotation text.,human,applied,2026-10-16,human,,7a5cdd8c56
 1021,CE04OSPD,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,a600a752ac
 1022,CE04OSPD,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,c36d3e6760
@@ -953,7 +955,10 @@ id,subsite,decision,parameters_affected,parameters_source,rationale,decided_by,s
 6974,RS01SBPS,ignore,,,"Platform blowdown: real ocean event, not a data-quality problem.",human,applied,2026-10-16,human,,697588338f
 6975,RS01SBPS,ignore,,,"Platform blowdown: real ocean event, not a data-quality problem.",human,applied,2026-10-16,human,,53fc3e3f00
 7001,RS01SBPS,ignore,,,Platform blowdown: real ocean event.,claude (in-session review),applied,2026-11-13,human,,597d12c79d
-7004,RS01SBPS,ignore,,,Platform blowdown: real ocean event.,claude (in-session review),applied,2026-11-13,human,,8d4e3d31f2
+7004,RS01SBPS,ignore,,,OOI edited annotation; previous decision ignore. Platform blowdown: real ocean event.,claude (in-session review),applied,2026-12-28,human,,8a96174144
+7025,RS01SBPS,ignore,,,Not a product instrument.,rule,applied,2026-12-28,human,,4742eb477f
+7026,RS01SBPS,mask,"['sea_water_density', 'sea_water_practical_salinity']",official,"Sudden, persistent conductivity drop (likely clogged cell); conductivity-derived variables suspect.",claude (in-session review),applied,2026-12-28,human,,08e0d77aba
+7030,RS01SBPS,ignore,,,Platform blowdown: real ocean event.,claude (in-session review),applied,2026-12-28,human,,6a8a423c6f
 202,RS01SLBS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,e5d8d73aa0
 211,RS01SLBS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,9a5c43fbd0
 327,RS01SLBS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,e595b1f95f
