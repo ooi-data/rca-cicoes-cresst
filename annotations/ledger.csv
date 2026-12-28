@@ -184,7 +184,7 @@ id,subsite,decision,parameters_affected,parameters_source,rationale,decided_by,s
 5938,CE02SHBP,mask,['ph_seawater'],llm,"HITL fail/suspect on the archived shelf pH sensor, stitched into the product (R14).",claude (in-session review),applied,2026-11-13,human,,2c0b11836a
 5966,CE02SHBP,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,923b20fd3c
 5982,CE02SHBP,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,0862d13ffd
-6174,CE02SHBP,mask,"['sea_water_practical_salinity', 'sea_water_density', 'corrected_dissolved_oxygen']",llm,"Conductivity drop/clog makes conductivity-derived salinity, density, and DO suspect.",llm (pre-ledger),applied,,,,009f451b62
+6174,CE02SHBP,ignore,,,"Physical signal, not a conductivity fault: salinity tracks temperature (r = -0.86) and DO (r = -0.85) through winter downwelling, with few spikes.",human,applied,2026-12-28,human,,009f451b62
 6296,CE02SHBP,ignore,,,Not a product instrument.,rule,applied,,,,3bdde8aa12
 6316,CE02SHBP,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,b29c9d9f24
 6341,CE02SHBP,ignore,,,Not a product instrument.,rule,applied,,,,f89a89d0ec
