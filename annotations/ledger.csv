@@ -103,10 +103,10 @@ id,subsite,decision,parameters_affected,parameters_source,rationale,decided_by,s
 4387,CE02SHBP,ignore,,,Not a product instrument.,rule,applied,,,,071fac4a11
 4388,CE02SHBP,ignore,,,Not a product instrument.,rule,applied,,,,502fe488ea
 4538,CE02SHBP,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,7d7320aad6
-4551,CE02SHBP,mask,['corrected_dissolved_oxygen'],llm,Both onboard and phase-derived oxygen incorrect; do not use.,llm (pre-ledger),applied,,,,ac4e9a1b04
-4552,CE02SHBP,mask,['corrected_dissolved_oxygen'],llm,Both onboard and phase-derived oxygen incorrect; do not use.,llm (pre-ledger),applied,,,,ac4e9a1b04
-4553,CE02SHBP,superseded,,,Duplicate of CTD annotation 4552 (same node and window); decided there.,claude (in-session review),applied,,,,43147a293f
-4554,CE02SHBP,superseded,,,Duplicate of CTD annotation 4551 (same node and window); decided there.,claude (in-session review),applied,,,,43147a293f
+4551,CE02SHBP,mask,['corrected_dissolved_oxygen'],llm,Both onboard and phase-derived oxygen incorrect; do not use.,llm (pre-ledger),applied,2026-12-28,human,,ac4e9a1b04
+4552,CE02SHBP,mask,['corrected_dissolved_oxygen'],llm,Both onboard and phase-derived oxygen incorrect; do not use.,llm (pre-ledger),applied,2026-12-28,human,,ac4e9a1b04
+4553,CE02SHBP,superseded,,,Duplicate of CTD annotation 4552 (same node and window); decided there.,claude (in-session review),applied,2026-12-28,human,,43147a293f
+4554,CE02SHBP,superseded,,,Duplicate of CTD annotation 4551 (same node and window); decided there.,claude (in-session review),applied,2026-12-28,human,,43147a293f
 4606,CE02SHBP,superseded,,,Duplicate of CTD annotation 4607 (same node and window); decided there.,claude (in-session review),applied,,,,e37afd3705
 4607,CE02SHBP,ignore,,,Only the analog phase DO is suspect; onboard DO substituted by adjustments.csv row 8.,llm (pre-ledger),applied,2026-11-13,human,,5ae5bba1a7
 4618,CE02SHBP,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,0550a9f21c
@@ -579,8 +579,8 @@ id,subsite,decision,parameters_affected,parameters_source,rationale,decided_by,s
 5331,CE04OSPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,d9ebe98b5d
 5390,CE04OSPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,ed5979d70f
 5402,CE04OSPS,ignore,,,Not a product instrument.,rule,applied,,,,4124fb94b8
-5421,CE04OSPS,mask,"['corrected_dissolved_oxygen', 'salinity_corrected_nitrate', 'sea_water_density', 'sea_water_practical_salinity']",llm+inherited,"Low DO caused by a short conductivity drop; salinity and density also affected, DO inherits.",claude (in-session review),applied,,,,3e1579b56e
-5422,CE04OSPS,superseded,,,Duplicate of CTD annotation 5421 (same node and window); decided there.,claude (in-session review),applied,,,,5253198efe
+5421,CE04OSPS,mask,"['corrected_dissolved_oxygen', 'salinity_corrected_nitrate', 'sea_water_density', 'sea_water_practical_salinity']",llm+inherited,"Low DO caused by a short conductivity drop; salinity and density also affected, DO inherits.",claude (in-session review),applied,2026-12-28,human,,3e1579b56e
+5422,CE04OSPS,superseded,,,Duplicate of CTD annotation 5421 (same node and window); decided there.,claude (in-session review),applied,2026-12-28,human,,5253198efe
 5427,CE04OSPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,605d693ad1
 5435,CE04OSPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,18de001edc
 5480,CE04OSPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,f352925167
@@ -639,8 +639,8 @@ id,subsite,decision,parameters_affected,parameters_source,rationale,decided_by,s
 6839,CE04OSPS,ignore,,,Not a product instrument.,rule,applied,,,,b1499a3680
 6885,CE04OSPS,mask,"['partial_pressure_co2_ssw', 'pco2_seawater', 'xco2_atm']",llm,pCO2 consistently outside valid range; instrument marked failed.,claude (in-session review),applied,,,,d422ecf2fe
 6888,CE04OSPS,ignore,,,Not a product instrument.,rule,applied,,,,bfa6bc7c1c
-6894,CE04OSPS,mask,['corrected_dissolved_oxygen'],official,Fail-range SBE 43 oxygen; OOI official parameter is corrected_dissolved_oxygen.,claude (in-session review),applied,,,,d9eed97a75
-6895,CE04OSPS,superseded,,,Duplicate of CTD annotation 6894 (same node and window); decided there.,claude (in-session review),applied,,,,26fc655573
+6894,CE04OSPS,mask,['corrected_dissolved_oxygen'],official,Fail-range SBE 43 oxygen; OOI official parameter is corrected_dissolved_oxygen.,claude (in-session review),applied,2026-12-28,human,,d9eed97a75
+6895,CE04OSPS,superseded,,,Duplicate of CTD annotation 6894 (same node and window); decided there.,claude (in-session review),applied,2026-12-28,human,,26fc655573
 6924,CE04OSPS,ignore,,,Not a product instrument.,rule,applied,,,,ec5ae23c4c
 6927,CE04OSPS,ignore,,,Not data-affecting.,claude (in-session review),applied,,,,7a828b99a3
 6928,CE04OSPS,ignore,,,Not data-affecting.,claude (in-session review),applied,,,,0d334de6b4
@@ -868,8 +868,8 @@ id,subsite,decision,parameters_affected,parameters_source,rationale,decided_by,s
 5538,RS01SBPS,ignore,,,Not a product instrument.,rule,applied,,,,8d70f90fa2
 5554,RS01SBPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,9ae686ea56
 5568,RS01SBPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,7f17c8dbdc
-5570,RS01SBPS,mask,['corrected_dissolved_oxygen'],llm,HITL review flagged the oxygen data as inaccurate (qcFlag fail) during this period.,llm (pre-ledger),applied,,,,0032851d63
-5571,RS01SBPS,superseded,,,Duplicate of CTD annotation 5570 (same node and window); decided there.,claude (in-session review),applied,,,,3a2ee56659
+5570,RS01SBPS,mask,['corrected_dissolved_oxygen'],llm,HITL review flagged the oxygen data as inaccurate (qcFlag fail) during this period.,llm (pre-ledger),applied,2026-12-28,human,,0032851d63
+5571,RS01SBPS,superseded,,,Duplicate of CTD annotation 5570 (same node and window); decided there.,claude (in-session review),applied,2026-12-28,human,,3a2ee56659
 5625,RS01SBPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,4893b9f63b
 5626,RS01SBPS,ignore,,,Not a product instrument.,rule,applied,,,,8d70f90fa2
 5627,RS01SBPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,4009c818b6
@@ -1316,8 +1316,8 @@ id,subsite,decision,parameters_affected,parameters_source,rationale,decided_by,s
 5344,RS03AXPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,852cd1726e
 5345,RS03AXPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,2c92f7623f
 5346,RS03AXPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,2a267f252a
-5375,RS03AXPS,superseded,,,Duplicate of CTD annotation 5376 (same node and window); decided there.,claude (in-session review),applied,,,,9e21df382d
-5376,RS03AXPS,mask,['corrected_dissolved_oxygen'],llm,Oxygen values rose to unrealistic levels after a power outage and are flagged suspect pending investigation.,llm (pre-ledger),applied,,,,ebac039142
+5375,RS03AXPS,superseded,,,Duplicate of CTD annotation 5376 (same node and window); decided there.,claude (in-session review),applied,2026-12-28,human,,9e21df382d
+5376,RS03AXPS,mask,['corrected_dissolved_oxygen'],llm,Oxygen values rose to unrealistic levels after a power outage and are flagged suspect pending investigation.,llm (pre-ledger),applied,2026-12-28,human,,ebac039142
 5397,RS03AXPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,164c2c1868
 5409,RS03AXPS,mask,['corrected_dissolved_oxygen'],llm,The oxygen sensor appears to have failed (values maxed out then flatlined at negatives); data are suspect.,llm (pre-ledger),applied,,,,b9b54be81e
 5441,RS03AXPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,bb63cac971
