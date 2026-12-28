@@ -423,7 +423,7 @@ id,subsite,decision,parameters_affected,parameters_source,rationale,decided_by,s
 1037,CE04OSPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,e4a963d02c
 1038,CE04OSPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,1b91fc50d4
 1039,CE04OSPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,d1e0ba4d58
-1040,CE04OSPS,mask,"['corrected_dissolved_oxygen', 'salinity_corrected_nitrate', 'sea_water_density', 'sea_water_practical_salinity', 'sea_water_temperature']",llm+inherited,All CTD data this deployment flagged suspect due to flow issues indicating a possible pump failure.,claude (in-session review),applied,2026-12-18,human,,14bfa7ec68
+1040,CE04OSPS,mask,"['corrected_dissolved_oxygen', 'salinity_corrected_nitrate', 'sea_water_density', 'sea_water_practical_salinity', 'sea_water_temperature']",llm+inherited,All CTD data this deployment flagged suspect due to flow issues indicating a possible pump failure.,claude (in-session review),applied,2026-12-28,human,,14bfa7ec68
 1041,CE04OSPS,mask,['corrected_dissolved_oxygen'],llm,Oxygen values too high at start of deployment (exceeded 400 umol); annotation names oxygen parameters only.,llm (pre-ledger),applied,,,,d4dc987ad3
 1042,CE04OSPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,a933ed1736
 1043,CE04OSPS,ignore,,,Not data-affecting (pre-ledger curation).,llm (pre-ledger),applied,,,,409499982b
