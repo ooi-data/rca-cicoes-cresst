@@ -8,6 +8,10 @@ cite its number in [docs/spec.md](docs/spec.md) (e.g. R14). `release-cresst` mov
 
 ### Highlights
 
+## [v2026.12.0] - 2026-12-30
+
+### Highlights
+
 - Deployment corrections come from calibrationPipeline 1.5.0: 53 periods flagged corrected, with no interpolation
   between cruises (v2026.11.0 corrected 84 periods and interpolated). Sensor-fault periods it flags are now masked
   at `deploymentcorrected` (R24).
